@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prototipo Banorte - Ultimate Fintech UX</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --rojo: #eb0029;
+            --rojo-suave: #fff1f2;
+            --bg-app: #f8fafc;
+            --bg-card: rgba(255, 255, 255, 0.85);
+            --gris-oscuro: #0f172a;
+            --gris-texto: #64748b;
+            --blanco: #ffffff;
+            --ia-color: #6366f1;
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --shadow-float: 0 24px 48px -12px rgba(0,0,0,0.18);
+            --shadow-card: 0 10px 40px -10px rgba(0,0,0,0.08);
+            --radius-xl: 32px;
+            --radius-lg: 24px;
+            --radius-md: 16px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Outfit', sans-serif;
+            background-color: #d1d5db;
+            display: flex; justify-content: center;
+            color: var(--gris-oscuro);
+        }
+
+        .app-container {
+            width: 100%; max-width: 414px; height: 896px;
+            background-color: var(--bg-app);
+            position: relative; overflow-x: hidden;
+            box-shadow: 0 0 50px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column;
+        }
+
+        /* ---------------- ANIMACIONES Y EFECTOS AVANZADOS ---------------- */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+        }
+
+        .ripple-target {
+            position: relative; overflow: hidden; transform: scale(1);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        .ripple-target:active { transform: scale(0.92); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        
+        .ripple {
+            position: absolute; border-radius: 50%; transform: scale(0);
+            animation: ripple-anim 0.6s linear forwards; background-color: rgba(0, 0, 0, 0.06); pointer-events: none;
+        }
+        @keyframes ripple-anim { to { transform: scale(4); opacity: 0; } }
+
+        @keyframes slideUpFade { 
+            from { opacity: 0; transform: translateY(40px) scale(0.98); } 
+            to { opacity: 1; transform: translateY(0) scale(1); } 
+        }
+        .stagger-1 { animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s forwards; opacity: 0; }
+        .stagger-2 { animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s forwards; opacity: 0; }
+        .stagger-3 { animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s forwards; opacity: 0; }
+        .stagger-4 { animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s forwards; opacity: 0; }
+        .stagger-5 { animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s forwards; opacity: 0; }
+
+        @keyframes bounceUp { 0% { transform: translateY(100%); } 60% { transform: translateY(-5%); } 100% { transform: translateY(0); } }
+
+        .typing-dot { width: 6px; height: 6px; background: var(--gris-texto); border-radius: 50%; display: inline-block; animation: typing 1.4s infinite ease-in-out both; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        .screen { 
+            flex: 1; overflow-y: auto; padding-bottom: 120px; display: flex; flex-direction: column; 
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            transform-origin: top center;
+        }
+        .screen.fade-out { opacity: 0; transform: scale(0.97); pointer-events: none; }
+        .screen.fade-in { animation: slideUpFade 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+        /* ---------------- ESTRUCTURA UI ---------------- */
+        .hidden { display: none !important; }
+        .flex { display: flex; align-items: center; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .bold { font-weight: 700; }
+        
+        .main-header {
+            padding: 20px; text-align: center; position: sticky; top: 0; z-index: 10;
+            background: rgba(248, 250, 252, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        }
+        .main-header h1 { color: var(--rojo); margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.5px; }
+        .back-btn { position: absolute; left: 20px; top: 20px; font-size: 24px; color: var(--gris-oscuro); display: flex; align-items: center; justify-content: center; cursor:pointer;}
+
+        .card { 
+            background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-radius: var(--radius-lg); padding: 20px; margin: 0 16px 16px 16px; 
+            box-shadow: var(--shadow-card); border: 1px solid var(--glass-border); 
+        }
+        .icon-circle { width: 52px; height: 52px; border-radius: 20px; background: var(--blanco); display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--gris-oscuro); box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid rgba(255,255,255,0.8); }
+        
+        .btn-primary { background: var(--gris-oscuro); color: var(--blanco); padding: 18px; border-radius: var(--radius-md); font-weight: 700; font-size: 16px; text-align: center; border: none; width: 100%; box-shadow: 0 10px 20px rgba(15,23,42,0.2); cursor:pointer;}
+
+        /* Barra de Navegación con Maya Central */
+        .bottom-nav {
+            position: absolute; bottom: 20px; left: 20px; width: calc(100% - 40px); 
+            padding: 14px 10px; display: flex; justify-content: space-around; align-items: center; z-index: 30;
+            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255,255,255,0.9); border-radius: 40px;
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.15);
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #94a3b8; font-size: 11px; font-weight: 700; transition: all 0.3s; cursor: pointer; }
+        .nav-item.active { color: var(--rojo); }
+        .nav-item .nav-icon { font-size: 24px; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .nav-item.active .nav-icon { transform: translateY(-4px) scale(1.15); }
+
+        /* Botón Maya Destacado en Nav */
+        .maya-nav-btn {
+            background: var(--ia-color); color: white; width: 44px; height: 44px; 
+            border-radius: 16px; display: flex; align-items: center; justify-content: center; 
+            font-size: 24px; margin-bottom: 2px; box-shadow: 0 8px 15px rgba(99,102,241,0.3);
+            transition: transform 0.3s;
+        }
+        .nav-item.active .maya-nav-btn { transform: scale(1.1) translateY(-4px); }
+
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin: 10px 0; }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 28px; width: 28px; border-radius: 50%; background: var(--rojo); cursor: pointer; margin-top: -12px; box-shadow: 0 4px 12px rgba(235, 0, 41, 0.4); border: 4px solid white; transition: transform 0.1s; }
+        input[type=range]::-webkit-slider-thumb:active { transform: scale(1.2); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; background: #e2e8f0; border-radius: 10px; }
+
+        .tab-content:not(.hidden) { animation: slideUpFade 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        .full-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-app); z-index: 60; display: flex; flex-direction: column; overflow-y: auto;}
+        @keyframes slideLeft { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .full-screen:not(.hidden) { animation: slideLeft 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+        .overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(0,0,0,0.4); backdrop-filter: blur(12px); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
+        .overlay.show { opacity: 1; pointer-events: auto; }
+        .bottom-sheet { background: var(--bg-app); height: 85%; border-radius: 36px 36px 0 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -30px 60px rgba(0,0,0,0.2); transform: translateY(100%); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .overlay.show .bottom-sheet { transform: translateY(0); }
+        .sheet-drag { width: 48px; height: 6px; background: #cbd5e1; border-radius: 6px; margin: 16px auto; }
+
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0 16px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .list-item { 
+            background: rgba(255,255,255,0.8); backdrop-filter: blur(16px);
+            padding: 16px; margin: 0 16px 12px 16px; border-radius: var(--radius-lg); 
+            display: flex; align-items: center; box-shadow: var(--shadow-card); 
+            border: 1px solid var(--glass-border); cursor:pointer;
+        }
+
+        .form-input { width: 100%; padding: 20px; background: var(--blanco); border: 2px solid transparent; border-radius: var(--radius-md); font-size: 16px; font-family: 'Outfit'; font-weight: 500; margin-bottom: 16px; outline: none; transition: all 0.3s; box-shadow: 0 4px 10px rgba(0,0,0,0.02); color:var(--gris-oscuro); }
+        .form-input:focus { border-color: var(--rojo); box-shadow: 0 4px 15px rgba(235, 0, 41, 0.1); }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+
+    <div id="screen-public" class="screen">
+        <div class="main-header"><h1>BANORTE</h1></div>
+        
+        <div class="flex-between stagger-1" style="padding: 0 16px; margin: 16px 0;">
+            <div class="card ripple-target flex" style="margin:0; width:48%; padding:14px; justify-content:center; gap:8px; border-radius:100px; border:1px solid rgba(255,255,255,0.9); box-shadow:0 10px 25px rgba(0,0,0,0.06); background:#ffffff;" onclick="toggleOverlay('overlay-notificaciones')">
+                <i class="ph-fill ph-bell" style="font-size:20px; color:var(--rojo);"></i>
+                <span style="font-size:14px; font-weight:700; color:var(--gris-oscuro);">Avisos (9+)</span>
+            </div>
+            <div class="card ripple-target flex" style="margin:0; width:48%; padding:14px; justify-content:center; gap:8px; border-radius:100px; border:1px solid rgba(255,255,255,0.9); box-shadow:0 10px 25px rgba(0,0,0,0.06); background:#ffffff;" onclick="toggleOverlay('overlay-divisas')">
+                <i class="ph-bold ph-trend-up" style="font-size:20px; color:var(--rojo);"></i>
+                <span style="font-size:14px; font-weight:700; color:var(--gris-oscuro);">Mercados</span>
+            </div>
+        </div>
+
+        <div class="ripple-target stagger-2" style="margin: 0 16px 20px 16px; background: linear-gradient(135deg, #1e293b 40%, #4c0519 100%); border-radius: 32px; padding: 45px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: var(--shadow-float); position:relative; overflow:hidden;" onclick="simulateLoad('screen-dashboard', 'tab-cuentas')">
+            <div style="width: 80px; height: 80px; background: rgba(255,255,255,0.08); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; z-index: 2; border: 1px solid rgba(255,255,255,0.1);">
+                <i class="ph-bold ph-fingerprint" style="font-size: 48px; color: white;"></i>
+            </div>
+            <h2 style="font-size: 32px; font-weight: 800; color: white; margin: 0 0 8px 0; z-index: 2;">Entrar</h2>
+            <p style="font-size: 15px; color: white; opacity: 0.8; margin: 0; font-weight: 400; z-index: 2;">Banca Móvil Segura</p>
+        </div>
+
+        <h3 class="stagger-3" style="padding: 0 20px; margin: 24px 0 16px 0; font-size: 18px; font-weight: 800;">Accesos Rápidos</h3>
+        <div class="grid-3 stagger-3">
+            <div class="card ripple-target" style="margin:0; padding:16px 10px; display:flex; flex-direction:column; align-items:center; gap:10px;" onclick="simulateLoad('screen-dashboard', 'tab-transferir')">
+                <div class="icon-circle"><i class="ph-bold ph-arrows-left-right"></i></div>
+                <span style="font-size:13px; font-weight:700;">Transferir</span>
+            </div>
+            <div class="card ripple-target" style="margin:0; padding:16px 10px; display:flex; flex-direction:column; align-items:center; gap:10px;" onclick="simulateLoad('screen-dashboard', 'tab-cuentas')">
+                <div class="icon-circle"><i class="ph-bold ph-money"></i></div>
+                <span style="font-size:13px; font-weight:700;">Retirar</span>
+            </div>
+            <div class="card ripple-target" style="margin:0; padding:16px 10px; display:flex; flex-direction:column; align-items:center; gap:10px;" onclick="simulateLoad('screen-dashboard', 'tab-cuentas')">
+                <div class="icon-circle"><i class="ph-bold ph-qr-code"></i></div>
+                <span style="font-size:13px; font-weight:700;">CoDi®</span>
+            </div>
+            <div class="card ripple-target" style="margin:0; padding:16px 10px; display:flex; flex-direction:column; align-items:center; gap:10px;" onclick="simulateLoad('screen-dashboard', 'tab-cuentas')">
+                <div class="icon-circle"><i class="ph-bold ph-credit-card"></i></div>
+                <span style="font-size:13px; font-weight:700;">Tarjetas</span>
+            </div>
+            <div class="card ripple-target" style="margin:0; padding:16px 10px; display:flex; flex-direction:column; align-items:center; gap:10px;" onclick="simulateLoad('screen-dashboard', 'tab-cuentas')">
+                <div class="icon-circle"><i class="ph-bold ph-key"></i></div>
+                <span style="font-size:13px; font-weight:700;">Token</span>
+            </div>
+            <div class="card ripple-target" style="margin:0; padding:16px 10px; display:flex; flex-direction:column; align-items:center; gap:10px;" onclick="simulateLoad('screen-dashboard', 'tab-nomina')">
+                <div class="icon-circle" style="color:var(--rojo); background:var(--rojo-suave); border: none;"><i class="ph-bold ph-bank"></i></div>
+                <span style="font-size:13px; font-weight:700;">Nómina</span>
+            </div>
+        </div>
+
+        <div class="card ripple-target stagger-4" style="margin: 20px 16px 24px 16px; padding:24px; background: rgba(254, 252, 232, 0.9); border: 1px solid #fef08a; border-radius: 28px;">
+            <h3 style="margin: 0 0 16px 0; font-size: 18px; font-weight:800; color: #d97706;">Ubícanos</h3>
+            <div class="flex-between">
+                <div>
+                    <p style="margin:8px 0; font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px;"><span style="width: 8px; height: 8px; background: #eb0029; border-radius: 50%; display: inline-block;"></span> ATMs</p>
+                    <p style="margin:8px 0; font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px;"><span style="width: 8px; height: 8px; background: #0f172a; border-radius: 50%; display: inline-block;"></span> Corresponsales</p>
+                </div>
+                <div style="width: 56px; height: 56px; background: #ffffff; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 8px 20px rgba(0,0,0,0.05); border: 1px solid var(--glass-border);">
+                    <i class="ph-fill ph-map-pin" style="color:#0f172a;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-dashboard" class="screen hidden">
+        
+        <div class="flex-between" style="padding: 24px 20px 10px 20px;">
+            <div>
+                <h1 style="margin:0; font-size: 24px; font-weight: 900;">Hola, Ana</h1>
+                <span style="font-size: 13px; color: var(--gris-texto); font-weight:500;">Último ingreso: 15:20</span>
+            </div>
+            <div class="flex" style="gap: 12px;">
+                <div class="icon-circle ripple-target" style="width:44px; height:44px; border:none; box-shadow:var(--shadow-card); background:white;" onclick="toggleOverlay('overlay-notificaciones')">
+                    <i class="ph-bold ph-bell"></i>
+                </div>
+                <div class="icon-circle ripple-target" style="width:44px; height:44px; border:none; box-shadow:var(--shadow-card); background:var(--bg-app); font-weight:800; font-size:16px; color:var(--gris-oscuro);" onclick="openOverlay('overlay-menu')">
+                    AL
+                </div>
+            </div>
+        </div>
+
+        <div id="tabs-container">
+            
+            <div id="tab-cuentas" class="tab-content">
+                <div class="stagger-1" style="margin: 16px; border-radius: 36px; background: linear-gradient(135deg, #eb0029 0%, #9f1239 40%, #1e1b4b 100%); color: white; padding: 40px 20px; text-align: center; position: relative; overflow: hidden; box-shadow: 0 20px 40px -10px rgba(235,0,41,0.4);">
+                    <div style="position:absolute; top:-50px; right:-20px; width:150px; height:150px; background:rgba(99,102,241,0.5); filter:blur(40px); border-radius:50%; pointer-events:none;"></div>
+                    <div style="position:absolute; bottom:-50px; left:-20px; width:150px; height:150px; background:rgba(235,0,41,0.5); filter:blur(40px); border-radius:50%; pointer-events:none;"></div>
+                    
+                    <p style="margin: 0; font-size: 14px; font-weight: 600; opacity:0.9; letter-spacing:1.5px; position:relative; z-index:2;">SALDO TOTAL</p>
+                    <h2 style="font-size: 48px; font-weight: 900; margin: 8px 0; position:relative; z-index:2;">
+                        $100.00<span style="font-size:20px; opacity:0.8; margin-left:4px;">MN</span>
+                    </h2>
+                    <div class="flex" style="background:rgba(255,255,255,0.15); padding:8px 20px; border-radius:30px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:8px; backdrop-filter:blur(12px); border: 1px solid rgba(255,255,255,0.3); margin-top:12px; position:relative; z-index:2;">
+                        <i class="ph-fill ph-credit-card"></i> Enlace Personal ****3934
+                    </div>
+                </div>
+
+                <div class="card ripple-target stagger-2" style="border: 1px solid rgba(99, 102, 241, 0.3); background: rgba(238, 242, 255, 0.9);">
+                    <div class="flex">
+                        <div class="icon-circle" style="background:var(--ia-color); color:white; font-size:24px; border:none; box-shadow: 0 8px 20px rgba(99,102,241,0.3);">
+                            <i class="ph-fill ph-sparkle"></i>
+                        </div>
+                        <div style="margin-left: 16px; flex:1;">
+                            <div class="bold" style="color:var(--gris-oscuro); font-size:16px;">Ahorro Inteligente</div>
+                            <div style="color:var(--gris-texto); font-size:14px; margin-top:4px; line-height:1.4;">Tienes dinero sin usar este mes. ¿Lo movemos a tu Pagaré?</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card ripple-target stagger-3">
+                    <div class="flex-between">
+                        <div class="flex">
+                            <div class="icon-circle" style="background:var(--bg-app); color:var(--gris-oscuro);">
+                                <i class="ph-fill ph-star"></i>
+                            </div>
+                            <div style="margin-left: 16px;">
+                                <div class="bold" style="font-size:16px;">Mis Beneficios</div>
+                                <div style="color:var(--gris-texto); font-size:14px;">Puntos y promociones</div>
+                            </div>
+                        </div>
+                        <div class="bold" style="font-size:20px; color:var(--gris-texto);"><i class="ph-bold ph-caret-right"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-transferir" class="tab-content hidden">
+                <h2 class="stagger-1" style="padding: 10px 20px; margin:0; font-size: 28px; font-weight:900;">Transferir</h2>
+                
+                <div class="card stagger-2" style="margin-top:10px; padding:6px; background:#e2e8f0; display:flex; border-radius:var(--radius-lg); border:none;">
+                    <div style="flex:1; background:var(--blanco); color:var(--gris-oscuro); padding:14px; border-radius:18px; text-align:center; font-weight:700; box-shadow:0 4px 12px rgba(0,0,0,0.05);">A otros</div>
+                    <div class="ripple-target" style="flex:1; padding:14px; text-align:center; font-weight:700; color:var(--gris-texto);" onclick="openOverlay('modal-cuentas-propias')">A mis cuentas</div>
+                </div>
+                
+                <div class="stagger-3" style="padding: 0 20px;">
+                    <div class="form-input flex ripple-target" style="gap:12px; color:var(--gris-texto); border-radius:var(--radius-xl);">
+                        <i class="ph-bold ph-magnifying-glass" style="font-size:20px;"></i> Buscar cuenta o clabe...
+                    </div>
+                    <h3 style="margin: 24px 0 16px 0; font-size: 14px; color:var(--gris-texto); text-transform:uppercase; letter-spacing:2px;">Favoritos Recientes</h3>
+                </div>
+
+                <div class="list-item ripple-target stagger-4">
+                    <div class="icon-circle" style="background: linear-gradient(135deg, #fbcfe8, #f43f5e); color: white; font-weight:800; font-size:18px; border:none;">RG</div>
+                    <div style="flex:1; margin-left:16px;"><div class="bold" style="font-size:16px;">Roberto Gómez</div><div style="font-size:13px; color:var(--gris-texto); margin-top:2px;">Santander •••• 1234</div></div>
+                    <button style="background:var(--rojo-suave); color:var(--rojo); border:none; padding:8px 16px; border-radius:20px; font-weight:700;">Enviar</button>
+                </div>
+                <div class="list-item ripple-target stagger-4" style="animation-delay: 0.25s;">
+                    <div class="icon-circle" style="background: linear-gradient(135deg, #bfdbfe, #3b82f6); color: white; font-weight:800; font-size:18px; border:none;">DS</div>
+                    <div style="flex:1; margin-left:16px;"><div class="bold" style="font-size:16px;">Diana Salgado</div><div style="font-size:13px; color:var(--gris-texto); margin-top:2px;">HSBC •••• 5678</div></div>
+                    <button style="background:var(--rojo-suave); color:var(--rojo); border:none; padding:8px 16px; border-radius:20px; font-weight:700;">Enviar</button>
+                </div>
+            </div>
+
+            <div id="tab-maya" class="tab-content hidden">
+                <div class="flex-between stagger-1" style="padding: 10px 20px;">
+                    <div>
+                        <h2 style="margin:0; font-size: 28px; font-weight:900; background: linear-gradient(135deg, #eb0029, #6366f1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Maya AI</h2>
+                        <p style="margin:4px 0 0 0; color:var(--gris-texto); font-size:15px;">Tu copiloto financiero</p>
+                    </div>
+                    <div class="icon-circle ripple-target" style="width:40px; height:40px; background:var(--bg-app); border:none;" onclick="alert('Configuración de Maya abierta')">
+                        <i class="ph-bold ph-sliders-horizontal"></i>
+                    </div>
+                </div>
+                
+                <div class="card stagger-2" style="background: linear-gradient(135deg, #1e1b4b, #312e81); color:white; border:none; position: relative; overflow: hidden; box-shadow: 0 15px 35px rgba(67, 56, 202, 0.3);">
+                    <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: rgba(99, 102, 241, 0.5); filter: blur(40px); border-radius: 50%; pointer-events: none;"></div>
+                    <div class="flex-between" style="position: relative; z-index: 2;">
+                        <div>
+                            <div style="font-size:13px; opacity:0.8; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Tu Inversión Maya</div>
+                            <div style="font-size:32px; font-weight:900; color:#34d399;">+12.5%</div>
+                        </div>
+                        <div class="icon-circle" style="background:rgba(255,255,255,0.1); border:none; color:white;"><i class="ph-fill ph-trend-up"></i></div>
+                    </div>
+                    <div style="margin-top:20px; font-size:14px; opacity:0.9; line-height:1.5; padding: 12px; background: rgba(0,0,0,0.2); border-radius: 12px; position: relative; z-index: 2;">
+                        "Ana, tu portafolio está rindiendo mejor de lo esperado. Te sugiero mantener la estrategia actual."
+                    </div>
+                </div>
+
+                <div class="stagger-3" style="padding: 0 20px; margin-top: 24px;">
+                    <div class="flex-between" style="margin-bottom:16px;">
+                        <h3 style="margin:0; font-size:18px; font-weight:800;">Tus Metas</h3>
+                        <span class="ripple-target" style="color:var(--ia-color); font-weight:700; font-size:14px; cursor:pointer;">+ Nueva</span>
+                    </div>
+                    
+                    <div class="card ripple-target" style="margin:0 0 12px 0; padding:16px; border:none; box-shadow:0 4px 15px rgba(0,0,0,0.03);">
+                        <div class="flex-between" style="margin-bottom:12px;">
+                            <div class="flex" style="gap:12px;">
+                                <div class="icon-circle" style="width:40px; height:40px; background:#fef3c7; color:#d97706; border:none;"><i class="ph-fill ph-airplane-tilt"></i></div>
+                                <div>
+                                    <div class="bold" style="font-size:15px;">Viaje a Japón</div>
+                                    <div style="font-size:12px; color:var(--gris-texto);">Faltan $15,000</div>
+                                </div>
+                            </div>
+                            <div class="bold" style="font-size:15px;">60%</div>
+                        </div>
+                        <div style="width:100%; background:#e2e8f0; height:8px; border-radius:4px; overflow:hidden;">
+                            <div style="width:60%; background:#d97706; height:100%; border-radius:4px;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="card ripple-target" style="margin:0 0 12px 0; padding:16px; border:none; box-shadow:0 4px 15px rgba(0,0,0,0.03);">
+                        <div class="flex-between" style="margin-bottom:12px;">
+                            <div class="flex" style="gap:12px;">
+                                <div class="icon-circle" style="width:40px; height:40px; background:#e0e7ff; color:var(--ia-color); border:none;"><i class="ph-fill ph-car-profile"></i></div>
+                                <div>
+                                    <div class="bold" style="font-size:15px;">Auto Nuevo</div>
+                                    <div style="font-size:12px; color:var(--gris-texto);">Faltan $45,000</div>
+                                </div>
+                            </div>
+                            <div class="bold" style="font-size:15px;">15%</div>
+                        </div>
+                        <div style="width:100%; background:#e2e8f0; height:8px; border-radius:4px; overflow:hidden;">
+                            <div style="width:15%; background:var(--ia-color); height:100%; border-radius:4px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stagger-4" style="padding: 0 20px; margin-top: 24px;">
+                    <h3 style="margin:0 0 12px 0; font-size:18px; font-weight:800;">Recomendación de hoy</h3>
+                    <div class="card" style="margin:0; border:1px solid rgba(99,102,241,0.3); background:#eef2ff;">
+                        <div class="flex" style="gap:16px;">
+                            <i class="ph-fill ph-lightbulb" style="font-size:32px; color:var(--ia-color);"></i>
+                            <div style="font-size:14px; color:var(--gris-oscuro); line-height:1.4;">
+                                Basado en tus gastos, podrías ahorrar <b>$300</b> extras si cancelamos suscripciones inactivas.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stagger-5" style="padding: 24px 20px; background:var(--blanco); margin-top:20px; border-radius: 30px 30px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.05);">
+                    <div style="background:var(--bg-app); padding:16px; border-radius:20px 20px 20px 4px; font-size:15px; margin-bottom:16px; line-height:1.5;">
+                        ¡Hola Ana! <i class="ph-fill ph-sparkle" style="color:var(--ia-color);"></i><br>Dime, ¿en qué te ayudo hoy para alcanzar tu meta del viaje a Japón?
+                    </div>
+                    <div style="position:relative;">
+                        <input type="text" class="form-input" style="border-radius:30px; padding-right:50px; margin:0;" placeholder="Pregúntale a Maya...">
+                        <i class="ph-bold ph-paper-plane-right" style="position:absolute; right:20px; top:50%; transform:translateY(-50%); font-size:24px; color:var(--ia-color); cursor:pointer;"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-pagos" class="tab-content hidden">
+                <h2 class="stagger-1" style="padding: 10px 20px; margin:0; font-size: 28px; font-weight:900;">Pagos</h2>
+                <div class="grid-3 stagger-2" style="margin-top: 16px;">
+                    <div class="card ripple-target" style="margin:0; padding:20px 10px; text-align:center; display:flex; flex-direction:column; align-items:center;">
+                        <i class="ph-duotone ph-bank" style="font-size:36px; color:var(--gris-oscuro); margin-bottom:12px;"></i>
+                        <span style="font-size:13px; font-weight:700;">Gobierno</span>
+                    </div>
+                    <div class="card ripple-target" style="margin:0; padding:20px 10px; text-align:center; display:flex; flex-direction:column; align-items:center;">
+                        <i class="ph-duotone ph-lightbulb" style="font-size:36px; color:var(--gris-oscuro); margin-bottom:12px;"></i>
+                        <span style="font-size:13px; font-weight:700;">Servicios</span>
+                    </div>
+                    <div class="card ripple-target" style="margin:0; padding:20px 10px; text-align:center; display:flex; flex-direction:column; align-items:center;">
+                        <i class="ph-duotone ph-graduation-cap" style="font-size:36px; color:var(--gris-oscuro); margin-bottom:12px;"></i>
+                        <span style="font-size:13px; font-weight:700;">Educación</span>
+                    </div>
+                </div>
+                <h3 class="stagger-3" style="padding: 0 20px; margin: 30px 0 16px 0; font-size: 14px; color:var(--gris-texto); text-transform:uppercase; letter-spacing:2px;">Próximos a vencer</h3>
+                <div class="list-item ripple-target stagger-4" style="border: 2px solid var(--rojo-suave);">
+                    <div class="icon-circle" style="background:var(--rojo-suave); color:var(--rojo); border:none;">
+                        <i class="ph-bold ph-shopping-bag"></i>
+                    </div>
+                    <div style="flex:1; margin-left:16px;"><div class="bold" style="font-size:16px;">Amazon Prime</div><div style="font-size:13px; color:var(--rojo); font-weight:600; margin-top:2px;">Vence hoy</div></div>
+                    <div class="bold" style="font-size:18px;">$99.00</div>
+                </div>
+            </div>
+
+            <div id="tab-inversiones" class="tab-content hidden">
+                <h2 class="stagger-1" style="padding: 10px 20px; margin:0; font-size: 28px; font-weight:900;">Inversiones</h2>
+
+                <div class="card ripple-target stagger-2" style="background: linear-gradient(135deg, #1e1b4b, #312e81, #4338ca); color: white; border: none; position: relative; overflow: hidden; box-shadow: 0 15px 35px rgba(67, 56, 202, 0.4);" onclick="showFullScreen('screen-maya-invest')">
+                    <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: rgba(99, 102, 241, 0.6); filter: blur(40px); border-radius: 50%; pointer-events: none;"></div>
+                    <div class="flex-between" style="position: relative; z-index: 2;">
+                        <div>
+                            <div class="flex" style="gap: 8px; margin-bottom: 8px;">
+                                <i class="ph-fill ph-sparkle" style="color: #a5b4fc;"></i>
+                                <span style="font-size: 12px; font-weight: 800; color: #a5b4fc; text-transform: uppercase; letter-spacing: 1.5px;">Auto-Pilot</span>
+                            </div>
+                            <h3 style="margin: 0 0 6px 0; font-size: 24px; font-weight: 900;">Inversión Maya IA</h3>
+                            <p style="margin: 0; font-size: 14px; opacity: 0.85; line-height: 1.4; max-width: 90%;">Deja que nuestra Inteligencia Artificial invierta y rebalancee tu dinero en automático.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card stagger-3" style="background: var(--blanco); padding: 24px; box-shadow: var(--shadow-card); border:none;">
+                    <div class="flex" style="gap: 12px; margin-bottom: 24px;">
+                        <div class="icon-circle" style="width: 44px; height: 44px; background: var(--bg-app); font-size: 22px; border:none;"><i class="ph-duotone ph-calculator"></i></div>
+                        <h3 style="margin: 0; font-size: 20px; font-weight: 800;">Simulador</h3>
+                    </div>
+                    <div style="margin-bottom: 24px;">
+                        <div class="flex-between" style="margin-bottom: 12px;">
+                            <span style="font-size: 14px; color: var(--gris-texto); font-weight: 600;">Inversión Inicial</span>
+                            <span id="sim-monto-text" style="font-size: 24px; font-weight: 900; color: var(--gris-oscuro);">$10,000</span>
+                        </div>
+                        <input type="range" id="sim-monto" min="1000" max="100000" step="1000" value="10000">
+                    </div>
+                    <div style="background: #f8fafc; border-radius: 20px; padding: 20px; text-align: center; border: 1px solid rgba(0,0,0,0.03);">
+                        <span style="font-size: 14px; color: var(--gris-texto); font-weight: 600;">En 12 meses tendrías aprox.</span>
+                        <div id="sim-resultado" style="font-size: 36px; font-weight: 900; color: #10b981; margin-top: 8px;">$11,100</div>
+                    </div>
+                </div>
+
+                <h3 class="stagger-4" style="padding: 0 20px; margin: 32px 0 16px 0; font-size: 18px; font-weight: 800;">Elige tu nivel de riesgo</h3>
+                
+                <div class="list-item ripple-target stagger-4" style="border-left: 6px solid #10b981; padding: 20px; border-top:none; border-right:none; border-bottom:none;" onclick="showFullScreen('screen-inv-bajo')">
+                    <div class="icon-circle" style="background: #ecfdf5; color: #10b981; border: none; width:48px; height:48px;"><i class="ph-fill ph-shield-check"></i></div>
+                    <div style="flex:1; margin-left: 16px;">
+                        <div class="flex" style="gap: 6px;"><div style="width:8px; height:8px; border-radius:50%; background:#10b981;"></div> <span style="font-size:11px; font-weight:800; color:var(--gris-texto); letter-spacing:1px;">RIESGO BAJO</span></div>
+                        <div class="bold" style="font-size:18px; margin-top:4px;">Conservador</div>
+                        <div style="font-size:13px; color:var(--gris-texto); margin-top:4px;">Cetes y Pagaré Seguro</div>
+                    </div>
+                    <div class="bold" style="font-size:18px; color:#10b981;"><i class="ph-bold ph-caret-right"></i></div>
+                </div>
+
+                <div class="list-item ripple-target stagger-5" style="border-left: 6px solid #f59e0b; padding: 20px; border-top:none; border-right:none; border-bottom:none;" onclick="showFullScreen('screen-inv-medio')">
+                    <div class="icon-circle" style="background: #fffbeb; color: #f59e0b; border: none; width:48px; height:48px;"><i class="ph-fill ph-scales"></i></div>
+                    <div style="flex:1; margin-left: 16px;">
+                        <div class="flex" style="gap: 6px;"><div style="width:8px; height:8px; border-radius:50%; background:#f59e0b;"></div> <span style="font-size:11px; font-weight:800; color:var(--gris-texto); letter-spacing:1px;">RIESGO MEDIO</span></div>
+                        <div class="bold" style="font-size:18px; margin-top:4px;">Moderado</div>
+                        <div style="font-size:13px; color:var(--gris-texto); margin-top:4px;">Deuda y ETFs Globales</div>
+                    </div>
+                    <div class="bold" style="font-size:18px; color:#f59e0b;"><i class="ph-bold ph-caret-right"></i></div>
+                </div>
+
+                <div class="list-item ripple-target stagger-5" style="animation-delay: 0.6s; border-left: 6px solid #ef4444; padding: 20px; border-top:none; border-right:none; border-bottom:none;" onclick="showFullScreen('screen-inv-alto')">
+                    <div class="icon-circle" style="background: #fef2f2; color: #ef4444; border: none; width:48px; height:48px;"><i class="ph-fill ph-trend-up"></i></div>
+                    <div style="flex:1; margin-left: 16px;">
+                        <div class="flex" style="gap: 6px;"><div style="width:8px; height:8px; border-radius:50%; background:#ef4444;"></div> <span style="font-size:11px; font-weight:800; color:var(--gris-texto); letter-spacing:1px;">RIESGO ALTO</span></div>
+                        <div class="bold" style="font-size:18px; margin-top:4px;">Agresivo</div>
+                        <div style="font-size:13px; color:var(--gris-texto); margin-top:4px;">Acciones Tech y Cripto</div>
+                    </div>
+                    <div class="bold" style="font-size:18px; color:#ef4444;"><i class="ph-bold ph-caret-right"></i></div>
+                </div>
+            </div>
+
+        </div>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active ripple-target" data-target="tab-cuentas" onclick="switchTab('tab-cuentas')">
+                <i class="ph-fill ph-house nav-icon"></i><span>Inicio</span>
+            </div>
+            <div class="nav-item ripple-target" data-target="tab-transferir" onclick="switchTab('tab-transferir')">
+                <i class="ph-bold ph-arrows-left-right nav-icon"></i><span>Transferir</span>
+            </div>
+            <div class="nav-item ripple-target" data-target="tab-maya" onclick="switchTab('tab-maya')">
+                <div class="maya-nav-btn">
+                    <i class="ph-fill ph-sparkle"></i>
+                </div>
+                <span style="color:var(--ia-color);">Maya</span>
+            </div>
+            <div class="nav-item ripple-target" data-target="tab-pagos" onclick="switchTab('tab-pagos')">
+                <i class="ph-bold ph-receipt nav-icon"></i><span>Pagos</span>
+            </div>
+            <div class="nav-item ripple-target" data-target="tab-inversiones" onclick="switchTab('tab-inversiones')">
+                <i class="ph-bold ph-trend-up nav-icon"></i><span>Invertir</span>
+            </div>
+        </nav>
+    </div>
+
+    <div id="screen-maya-invest" class="full-screen hidden" style="background: linear-gradient(135deg, #1e1b4b, #0f172a); color:white;">
+        <div class="main-header flex-between" style="background:transparent; border:none; padding-bottom:0;">
+            <span class="back-btn ripple-target" style="color:white; position:relative; top:0; left:0;" onclick="closeFullScreen('screen-maya-invest')"><i class="ph-bold ph-arrow-left"></i></span>
+            <div class="flex" style="gap:8px;"><i class="ph-fill ph-sparkle" style="color: #a5b4fc;"></i> <span style="font-weight:700; color:#a5b4fc;">Auto-Pilot</span></div>
+        </div>
+        
+        <div style="padding: 30px 24px; text-align:center; flex:1;">
+            <div class="icon-circle" style="width:100px; height:100px; border-radius:50%; margin:0 auto 20px auto; font-size:40px; box-shadow: 0 10px 30px rgba(99,102,241,0.5); background:var(--ia-color); color:white; border:none;">
+                <i class="ph-bold ph-robot"></i>
+            </div>
+            <h2 style="font-size: 32px; font-weight:900; margin:0 0 16px 0;">Inversión Maya</h2>
+            <p style="font-size:16px; opacity:0.8; line-height:1.6; margin-bottom:40px;">
+                La tecnología más avanzada trabajando para ti. Maya analiza el mercado global 24/7 y rebalancea tu portafolio automáticamente para buscar el mejor rendimiento.
+            </p>
+            
+            <div style="background:rgba(255,255,255,0.1); border-radius:24px; padding:20px; text-align:left; border:1px solid rgba(255,255,255,0.2); margin-bottom:40px;">
+                <div class="flex" style="gap:12px; margin-bottom:16px;">
+                    <i class="ph-fill ph-check-circle" style="color:#34d399; font-size:20px;"></i> <span>Análisis de mercado en tiempo real</span>
+                </div>
+                <div class="flex" style="gap:12px; margin-bottom:16px;">
+                    <i class="ph-fill ph-check-circle" style="color:#34d399; font-size:20px;"></i> <span>Rebalanceo automático sin comisiones extras</span>
+                </div>
+                <div class="flex" style="gap:12px;">
+                    <i class="ph-fill ph-check-circle" style="color:#34d399; font-size:20px;"></i> <span>Retiros disponibles 24/7</span>
+                </div>
+            </div>
+            
+            <button class="btn-primary ripple-target" style="background:white; color:var(--ia-color); font-size:18px; padding:20px; border-radius:30px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);" onclick="openOverlay('modal-riesgo-maya')">Contratar Inversión Maya</button>
+        </div>
+    </div>
+
+    <div id="screen-inv-bajo" class="full-screen hidden">
+        <div class="main-header glass-panel flex-between"><span class="back-btn ripple-target" onclick="closeFullScreen('screen-inv-bajo')"><i class="ph-bold ph-arrow-left"></i></span> <h1 style="color:#10b981; font-size:20px; margin:0 auto;">Riesgo Bajo</h1></div>
+        <div style="padding: 24px;">
+            <p style="color:var(--gris-texto); margin-bottom:24px;">Instrumentos seguros con rendimientos fijos predecibles.</p>
+            <div class="list-item ripple-target" style="padding:20px;">
+                <div style="flex:1;"><div class="bold" style="font-size:18px;">Cetes 28 Días</div><div style="color:var(--gris-texto); font-size:13px; margin-top:4px;">Liquidez mensual, respaldo del gobierno.</div></div>
+                <div class="bold" style="color:#10b981; font-size:20px;">11.05%</div>
+            </div>
+            <div class="list-item ripple-target" style="padding:20px;">
+                <div style="flex:1;"><div class="bold" style="font-size:18px;">Pagaré Banorte</div><div style="color:var(--gris-texto); font-size:13px; margin-top:4px;">Tasa fija garantizada por 90 días.</div></div>
+                <div class="bold" style="color:#10b981; font-size:20px;">10.50%</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-inv-medio" class="full-screen hidden">
+        <div class="main-header glass-panel flex-between"><span class="back-btn ripple-target" onclick="closeFullScreen('screen-inv-medio')"><i class="ph-bold ph-arrow-left"></i></span> <h1 style="color:#f59e0b; font-size:20px; margin:0 auto;">Riesgo Medio</h1></div>
+        <div style="padding: 24px;">
+            <p style="color:var(--gris-texto); margin-bottom:24px;">Balance entre seguridad y crecimiento a mediano plazo.</p>
+            <div class="list-item ripple-target" style="padding:20px;">
+                <div style="flex:1;"><div class="bold" style="font-size:18px;">Fondo de Deuda Corp.</div><div style="color:var(--gris-texto); font-size:13px; margin-top:4px;">Inversión en empresas de alta calificación.</div></div>
+                <div class="bold" style="color:#f59e0b; font-size:20px;">~13.2%</div>
+            </div>
+            <div class="list-item ripple-target" style="padding:20px;">
+                <div style="flex:1;"><div class="bold" style="font-size:18px;">ETF Global Mixto</div><div style="color:var(--gris-texto); font-size:13px; margin-top:4px;">Diversificación en mercados internacionales.</div></div>
+                <div class="bold" style="color:#f59e0b; font-size:20px;">~15.0%</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-inv-alto" class="full-screen hidden">
+        <div class="main-header glass-panel flex-between"><span class="back-btn ripple-target" onclick="closeFullScreen('screen-inv-alto')"><i class="ph-bold ph-arrow-left"></i></span> <h1 style="color:#ef4444; font-size:20px; margin:0 auto;">Riesgo Alto</h1></div>
+        <div style="padding: 24px;">
+            <p style="color:var(--gris-texto); margin-bottom:24px;">Instrumentos volátiles diseñados para maximizar el crecimiento a largo plazo.</p>
+            <div class="list-item ripple-target" style="padding:20px;">
+                <div style="flex:1;"><div class="bold" style="font-size:18px;">Acciones Tech US</div><div style="color:var(--gris-texto); font-size:13px; margin-top:4px;">Participación en las 50 empresas tecnológicas más grandes.</div></div>
+                <div class="bold" style="color:#ef4444; font-size:20px;">~22.4%</div>
+            </div>
+            <div class="list-item ripple-target" style="padding:20px;">
+                <div style="flex:1;"><div class="bold" style="font-size:18px;">Portafolio Innovación</div><div style="color:var(--gris-texto); font-size:13px; margin-top:4px;">Mercados emergentes y activos digitales.</div></div>
+                <div class="bold" style="color:#ef4444; font-size:20px;">~28.0%</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-riesgo-maya" class="overlay hidden" style="justify-content: center; align-items: center; padding: 24px; z-index:110;">
+        <div class="modal-box" style="background:var(--blanco); border-radius:32px; padding:32px; text-align:center; width:100%; max-width:340px; box-shadow:0 20px 40px rgba(0,0,0,0.3);">
+            <i class="ph-fill ph-warning" style="font-size:60px; color:#f59e0b; margin-bottom:16px; display:block;"></i>
+            <h2 style="margin:0 0 12px 0; font-size:24px; font-weight:900;">Aviso de Riesgo IA</h2>
+            <p style="font-size:15px; color:var(--gris-texto); line-height:1.5;">Maya es una Inteligencia Artificial que predice tendencias, pero <b>puede cometer errores</b>. Como cualquier instrumento financiero, esta inversión conlleva riesgos de mercado y el rendimiento pasado no garantiza resultados futuros.</p>
+            <div class="flex" style="gap:12px; margin-top:24px;">
+                <button class="btn-primary ripple-target" style="flex:1; background:#e2e8f0; color:var(--gris-oscuro); border-radius:20px;" onclick="closeOverlay('modal-riesgo-maya')">Cancelar</button>
+                <button class="btn-primary ripple-target" style="flex:1; background:var(--ia-color); border-radius:20px;" onclick="closeOverlay('modal-riesgo-maya'); setTimeout(() => { alert('¡Inversión Maya Contratada Exitosamente!'); closeFullScreen('screen-maya-invest'); }, 300);">Entiendo y Contratar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="overlay-menu" class="overlay hidden">
+        <div class="bottom-sheet" style="height: 90%;">
+            <div class="sheet-drag"></div>
+            <div style="padding: 10px 24px 20px 24px; text-align:center;">
+                <div class="icon-circle" style="width:60px; height:60px; font-size:24px; font-weight:800; margin: 0 auto 12px auto; background:var(--bg-app); color:var(--gris-oscuro);">AL</div>
+                <div class="bold" style="font-size:20px;">Ana López</div>
+            </div>
+            <div style="padding: 24px; overflow-y: auto; flex: 1; background:var(--blanco); border-radius: 40px 40px 0 0;">
+                <div class="grid-4" style="gap:24px 16px; margin-bottom: 40px;">
+                    <div class="ripple-target" style="text-align:center;" onclick="switchTab('tab-cuentas')"><div class="icon-circle" style="margin:0 auto 8px auto; box-shadow:var(--shadow-card); background:var(--bg-app);"><i class="ph-bold ph-user"></i></div><span style="font-size:12px; font-weight:600;">Cuentas</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="switchTab('tab-transferir')"><div class="icon-circle" style="margin:0 auto 8px auto; box-shadow:var(--shadow-card); background:var(--bg-app);"><i class="ph-bold ph-arrows-left-right"></i></div><span style="font-size:12px; font-weight:600;">Transferir</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="switchTab('tab-cuentas')"><div class="icon-circle" style="margin:0 auto 8px auto; box-shadow:var(--shadow-card); background:var(--bg-app);"><i class="ph-bold ph-money"></i></div><span style="font-size:12px; font-weight:600;">Retiros</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; box-shadow:var(--shadow-card); background:var(--bg-app);"><i class="ph-bold ph-device-mobile"></i></div><span style="font-size:12px; font-weight:600;">Recargas</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="switchTab('tab-nomina')"><div class="icon-circle" style="margin:0 auto 8px auto; background:var(--rojo-suave); color:var(--rojo);"><i class="ph-bold ph-bank"></i></div><span style="font-size:12px; font-weight:600;">Nómina</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; box-shadow:var(--shadow-card); background:var(--bg-app);"><i class="ph-bold ph-file-text"></i></div><span style="font-size:12px; font-weight:600;">Consultas</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; box-shadow:var(--shadow-card); background:var(--bg-app);"><i class="ph-bold ph-gear"></i></div><span style="font-size:12px; font-weight:600;">Ajustes</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; background:var(--gris-oscuro); color:white;"><i class="ph-bold ph-google-logo"></i></div><span style="font-size:12px; font-weight:600;">G-Pay</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; box-shadow:var(--shadow-card); background:var(--bg-app);"><i class="ph-bold ph-receipt"></i></div><span style="font-size:12px; font-weight:600;">Cheques</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; background:var(--bg-app); color:var(--gris-oscuro);"><i class="ph-bold ph-headset"></i></div><span style="font-size:12px; font-weight:600;">Ayuda</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; box-shadow:var(--shadow-card); background:var(--bg-app);"><i class="ph-bold ph-globe"></i></div><span style="font-size:12px; font-weight:600;">Remesas</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; background:var(--bg-app); color:var(--gris-oscuro);"><i class="ph-bold ph-map-pin"></i></div><span style="font-size:12px; font-weight:600;">Ubícanos</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; box-shadow:var(--shadow-card); background:var(--bg-app); font-weight:900;">C</div><span style="font-size:12px; font-weight:600;">CoDi®</span></div>
+                    <div class="ripple-target" style="text-align:center;" onclick="closeOverlay('overlay-menu')"><div class="icon-circle" style="margin:0 auto 8px auto; background:var(--gris-oscuro); color:white; font-weight:900;">D</div><span style="font-size:12px; font-weight:600;">Dimo®</span></div>
+                </div>
+                <button class="btn-primary ripple-target" style="background:var(--rojo-suave); color:var(--rojo);" onclick="cerrarSesion()">Cerrar sesión</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-cuentas-propias" class="overlay hidden" style="justify-content: center; align-items: center; padding: 24px;">
+        <div class="modal-box" style="background:var(--blanco); border-radius:32px; padding:32px; text-align:center; width:100%; max-width:340px;">
+            <i class="ph-fill ph-warning-circle" style="font-size:60px; color:var(--rojo); margin-bottom:16px; display:block;"></i>
+            <h2 style="margin:0 0 12px 0; font-size:24px; font-weight:900;">Atención</h2>
+            <p style="font-size:16px; color:var(--gris-texto); line-height:1.5;">No tienes más de una cuenta registrada a tu nombre para hacer transferencias propias.</p>
+            <button class="btn-primary ripple-target" style="margin-top:32px; border-radius:20px;" onclick="closeOverlay('modal-cuentas-propias')">Entendido</button>
+        </div>
+    </div>
+
+    <div id="overlay-notificaciones" class="overlay hidden" style="justify-content: flex-end;">
+        <div class="bottom-sheet" style="height: 60%; background:var(--blanco);">
+            <div class="sheet-drag"></div>
+            <div style="padding: 0 24px 20px 24px;"><h2 style="font-size: 28px; font-weight:900; margin:0;">Notificaciones</h2></div>
+            <div style="padding: 0 16px; overflow-y:auto;">
+                <div class="card ripple-target" style="background:var(--bg-app); border:none; margin-bottom:12px;">
+                    <div class="flex">
+                        <div class="icon-circle" style="background:var(--rojo); color:white; width:40px; height:40px;"><i class="ph-bold ph-currency-dollar" style="font-size:18px;"></i></div>
+                        <div style="margin-left:16px;"><div class="bold" style="font-size:15px;">Cargo SPEI</div><div style="color:var(--gris-texto); font-size:13px; margin-top:2px;">Compra en Amazon por $450.00</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Animación de interacción (Ripple)
+    document.addEventListener('click', function(e) {
+        let target = e.target.closest('.ripple-target');
+        if (!target) return;
+
+        let rect = target.getBoundingClientRect();
+        let ripple = document.createElement('span');
+        let diameter = Math.max(rect.width, rect.height);
+        let radius = diameter / 2;
+
+        ripple.style.width = ripple.style.height = `${diameter}px`;
+        ripple.style.left = `${e.clientX - rect.left - radius}px`;
+        ripple.style.top = `${e.clientY - rect.top - radius}px`;
+        ripple.classList.add('ripple');
+
+        let existingRipple = target.querySelector('.ripple');
+        if (existingRipple) existingRipple.remove();
+
+        target.appendChild(ripple);
+    });
+
+    // Lógica del Simulador de Inversiones en tiempo real
+    document.addEventListener('DOMContentLoaded', () => {
+        const simSlider = document.getElementById('sim-monto');
+        const simMontoText = document.getElementById('sim-monto-text');
+        const simResultado = document.getElementById('sim-resultado');
+
+        if (simSlider) {
+            simSlider.addEventListener('input', function() {
+                const val = parseInt(this.value);
+                simMontoText.textContent = '$' + val.toLocaleString('en-US');
+                const ganancia = val * 1.11; 
+                simResultado.textContent = '$' + ganancia.toLocaleString('en-US', {maximumFractionDigits: 0});
+            });
+        }
+    });
+
+    // Navegación fluida sin loader
+    function simulateLoad(targetScreenId, targetTabId) {
+        const currentScreen = document.getElementById('screen-public');
+        currentScreen.classList.add('fade-out');
+        
+        setTimeout(() => {
+            currentScreen.classList.add('hidden');
+            currentScreen.classList.remove('fade-out');
+            
+            const dashboard = document.getElementById('screen-dashboard');
+            dashboard.classList.remove('hidden');
+            dashboard.classList.add('fade-in');
+            
+            if(targetTabId) switchTab(targetTabId);
+            
+            setTimeout(() => {
+                dashboard.classList.remove('fade-in');
+            }, 600);
+            
+        }, 400); 
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => {
+            el.classList.add('hidden');
+            el.querySelectorAll('[class*="stagger-"]').forEach(child => {
+                child.style.animation = 'none';
+            });
+        });
+        
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        
+        const selectedTab = document.getElementById(tabId);
+        selectedTab.classList.remove('hidden');
+        
+        setTimeout(() => {
+            selectedTab.querySelectorAll('[class*="stagger-"]').forEach(child => {
+                child.style.animation = '';
+            });
+        }, 10);
+        
+        const btn = document.querySelector(`.nav-item[data-target="${tabId}"]`);
+        if(btn) btn.classList.add('active');
+
+        closeOverlay('overlay-menu');
+    }
+
+    function cerrarSesion() {
+        closeOverlay('overlay-menu');
+        const dashboard = document.getElementById('screen-dashboard');
+        dashboard.classList.add('fade-out');
+        
+        setTimeout(() => {
+            dashboard.classList.add('hidden');
+            dashboard.classList.remove('fade-out');
+            
+            const publicScreen = document.getElementById('screen-public');
+            publicScreen.classList.remove('hidden');
+            publicScreen.classList.add('fade-in');
+            
+            switchTab('tab-cuentas'); 
+            
+            setTimeout(() => {
+                publicScreen.classList.remove('fade-in');
+            }, 600);
+        }, 400);
+    }
+
+    function openOverlay(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        void el.offsetWidth;
+        el.classList.add('show');
+    }
+
+    function closeOverlay(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('show');
+        setTimeout(() => el.classList.add('hidden'), 400); 
+    }
+
+    function toggleOverlay(id) {
+        const el = document.getElementById(id);
+        if (el.classList.contains('hidden')) {
+            openOverlay(id);
+        } else {
+            closeOverlay(id);
+        }
+    }
+
+    function showFullScreen(id) {
+        const screen = document.getElementById(id);
+        screen.classList.remove('hidden');
+    }
+
+    function closeFullScreen(id) {
+        document.getElementById(id).classList.add('hidden');
+    }
+
+</script>
+
+</body>
+</html>
